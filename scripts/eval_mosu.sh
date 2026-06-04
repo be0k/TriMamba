@@ -6,4 +6,4 @@ python main.py \
     --dataset mosu \
     --model trimamba \
     --data_dir ./data \
-    --model_ckpt outputs/mosu/trimamba/trimamba-128-no-init-stride/best_model_ckpt.pth
+    --model_ckpt checkpoints/best_model_ckpt_mosu.pth
