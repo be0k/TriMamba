@@ -1,5 +1,4 @@
 import os
-os.environ["CUDA_VISIBLE_DEVICES"]= "1" 
 
 
 import torch
@@ -58,7 +57,8 @@ class Main():
         best_model_ckpt = os.path.join(self.cfg.output_dir, 'best_model_ckpt.pth')
         solver.model.load_state_dict(torch.load(best_model_ckpt, map_location=self.cfg.device, weights_only=True))
         
-        train_results = val_results = solver.evaluate(split='val')
+        train_results = solver.evaluate(split='train')
+        val_results = solver.evaluate(split='val')
         test_results = solver.evaluate(split='test')
 
         log_results(self.logger, [train_results, val_results, test_results], ['train', 'val', 'test'])

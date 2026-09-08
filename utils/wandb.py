@@ -6,7 +6,6 @@ def setup_wandb(cfg):
         project_name = f"{cfg.dataset}"
         # Initialize wandb run with the specified project name and configuration
         wandb.init(
-            entity='TripleSumm',
             project=project_name,
             name=f"{cfg.model}-{cfg.exp_name}",
             config=vars(cfg),

@@ -1,7 +1,7 @@
-exp_name: "trimamba-mosu"
-model: "trimamba"
+exp_name: "linearsumm-mosu"
+model: "linearsumm"
 
-batch_size: 128
+batch_size: 8
 
 visual_dim: 768
 text_dim: 768
@@ -10,12 +10,10 @@ input_dim: 128
 hidden_dim: 192
 num_heads: 4
 dropout: 0.1
-num_encoder_layers: 2
-num_bottleneck_layers: 2
+num_flat_layers: 3
 num_fusion_layers: 1
-stride: 4
 modalities: "vta"
-modality_dropout_prob: 0.2
+modality_dropout_prob: 0.0
 get_attn_weights: false
 
 learning_rate: 1e-4

@@ -1,8 +1,10 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-python main.py \
+"${PYTHON_BIN:-python}" main.py \
     --mode train \
     --dataset mrhisum \
-    --model trimamba \
-    --data_dir ./data
+    --model linearsumm \
+    --data_dir "${DATA_DIR:-./data}" \
+    "$@"

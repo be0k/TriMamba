@@ -1,9 +1,11 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-python main.py \
+"${PYTHON_BIN:-python}" main.py \
     --mode test \
     --dataset mosu \
-    --model trimamba \
-    --data_dir ./data \
-    --model_ckpt checkpoints/best_model_ckpt_mosu.pth
+    --model linearsumm \
+    --data_dir "${DATA_DIR:-./data}" \
+    --model_ckpt "${MODEL_CKPT:-outputs/mosu/linearsumm/linearsumm-mosu/best_model_ckpt.pth}" \
+    "$@"

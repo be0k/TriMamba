@@ -1,164 +1,110 @@
-# TriMamba: Tri-Modal Fusion and Bidirectional Mamba for Video Summarization
+# LinearSumm: Full-Resolution Linear-Time Temporal Modeling for Multimodal Video Summarization
 
-Official PyTorch implementation of **"TriMamba: Tri-Modal Fusion and
-Bidirectional Mamba for Video Summarization"**.
+PyTorch implementation of **LinearSumm**, using Mamba as the temporal backbone.
+This repository trains and evaluates multimodal video summarization on **MoSu** and **Mr. HiSum**.
 
-This codebase trains and evaluates TriMamba on:
+## Architecture
 
-- MoSu
-- Mr. HiSum
+1. Project visual, text, and audio features into a shared embedding space and add modality embeddings.
+2. Apply per-timestep cross-modal attention and softmax-gated modality fusion.
+3. Apply **three full-resolution bidirectional Mamba + FFN blocks** (the Temporal Encoding Layer, TEL).
+4. Predict one importance score per input feature timestep.
 
-The default configuration uses `--model trimamba`.
+Each temporal block uses separate forward/backward Mamba scans (`d_state=16`, `d_conv=4`, `expand=2`) combined by a learned sigmoid gate, followed by a residual FFN. Temporal modeling is linear in feature-sequence length for fixed model width and depth. Full resolution refers to the input features, not raw video frames. No temporal downsampling, decoder upsampling, or temporal positional embedding is used by LinearSumm.
 
-## Implementation
-
-Main components:
-
-- Cross-modal fusion over visual, text, and audio features
-- Softmax-gated modality fusion
-- Bidirectional Mamba temporal blocks
-- Strided temporal compression and decoder upsampling
-- Skip connections between encoder and decoder stages
-- MSE + ListMLE ranking-aware training loss
-- Importance-aware feature masking augmentation during training
+The default model is `--model linearsumm`. The earlier hierarchical TriMamba and TripleSumm implementations remain selectable with `--model trimamba` and `--model triplesumm`; their architecture settings must be supplied separately. TriMamba checkpoints are **not compatible** with LinearSumm.
 
 ## Installation
 
-The code is intended for a CUDA-enabled PyTorch environment because `mamba-ssm`
-uses CUDA kernels during forward passes.
+Use Python 3.10+ and a CUDA-enabled PyTorch environment compatible with `mamba-ssm`:
 
 ```bash
-conda create -y -n trimamba python=3.10
-conda activate trimamba
-
-conda install -y pytorch torchvision torchaudio pytorch-cuda=11.8 -c pytorch -c nvidia
+conda create -y -n linearsumm python=3.10
+conda activate linearsumm
+# Install PyTorch for your CUDA environment before installing the remaining dependencies.
+pip install torch torchvision torchaudio
 pip install -r requirements.txt
 ```
 
+A compatible CUDA toolkit/compiler may be needed when building `mamba-ssm`. Full model forward/backward passes require CUDA.
+
 ## Data
 
-Dataset details, release information, and the original TripleSumm baseline code
-are available in [smkim37/TripleSumm](https://github.com/smkim37/TripleSumm).
-
-Place the multimodal feature files and ground-truth annotations under `data/`:
+Dataset access and feature preparation details are available in [TripleSumm](https://github.com/smkim37/TripleSumm). Download the prepared features and annotations separately:
 
 ```text
 data/
-|-- mosu/
-|   |-- mosu_split.json
-|   |-- mosu_gt.h5
-|   |-- mosu_feat_visual_clip.h5
-|   |-- mosu_feat_text_roberta.h5
-|   `-- mosu_feat_audio_ast.h5
-`-- mrhisum/
-    |-- mrhisum_split.json
-    |-- mrhisum_gt.h5
-    |-- mrhisum_feat_visual_inceptionv3.h5
-    |-- mrhisum_feat_text_roberta.h5
-    `-- mrhisum_feat_audio_ast.h5
+├── mosu/
+│   ├── mosu_split.json
+│   ├── mosu_gt.h5
+│   ├── mosu_feat_visual_clip.h5
+│   ├── mosu_feat_text_roberta.h5
+│   └── mosu_feat_audio_ast.h5
+└── mrhisum/
+    ├── mrhisum_split.json
+    ├── mrhisum_gt.h5
+    ├── mrhisum_feat_visual_inceptionv3.h5
+    ├── mrhisum_feat_text_roberta.h5
+    └── mrhisum_feat_audio_ast.h5
 ```
-
-## Configuration
-
-Dataset-specific defaults are stored in:
-
-- `configs/mosu.yaml`
-- `configs/mrhisum.yaml`
-
-Important TriMamba options:
-
-- `num_encoder_layers`: number of encoder and decoder stages
-- `num_bottleneck_layers`: number of Mamba blocks in the bottleneck
-- `num_fusion_layers`: number of cross-modal fusion layers
-- `stride`: temporal compression stride
-- `modalities`: modalities used by the model, such as `vta`
-- `modality_dropout_prob`: probability of dropping a modality during training
-- `mse_weight`: MSE loss weight
-- `listmle_weight`: ListMLE ranking loss weight
-- `aug_importance_masking`: enables importance-aware masking augmentation
-- `aug_prob`: probability of applying augmentation
-- `aug_mask_ratio`: ratio of timesteps to mask
-
-Training uses the dataset config `batch_size`. Validation and test loaders use
-batch size `1`.
 
 ## Training
 
-Train on MoSu:
+Run from the repository root:
 
 ```bash
 bash scripts/train_mosu.sh
-```
-
-Train on Mr. HiSum:
-
-```bash
 bash scripts/train_mrhisum.sh
 ```
 
-Outputs are saved under:
+Scripts accept environment variables and additional CLI overrides:
 
-```text
-outputs/{dataset}/trimamba/{exp_name}/
+```bash
+CUDA_VISIBLE_DEVICES=0 DATA_DIR=/path/to/data bash scripts/train_mosu.sh --seed 42
+# Or run directly:
+python main.py --mode train --dataset mosu --model linearsumm --data_dir ./data
 ```
 
-The best checkpoint is saved as:
+Defaults in `configs/mosu.yaml` and `configs/mrhisum.yaml` use embedding width 128, prediction-head hidden width 192, 3 TEL blocks, 1 cross-modal fusion layer, 4 attention heads, dropout 0.1, batch size 8, and no modality dropout. Training uses AdamW, cosine scheduling, MSE + ListMLE, and importance-aware feature masking. Validation and test use batch size 1. Change `--num_flat_layers` to vary TEL depth. CLI options override dataset YAML defaults.
+
+Outputs, including `best_model_ckpt.pth`, are saved to:
 
 ```text
-best_model_ckpt.pth
+outputs/{dataset}/linearsumm/linearsumm-{dataset}/
 ```
+
+A custom `--exp_name` changes the final directory. The checkpoint is selected using validation metrics; this code release does not bundle trained LinearSumm weights or claim newly reproduced paper results.
 
 ## Evaluation
 
-Evaluate on MoSu:
+After training with the default experiment names:
 
 ```bash
 bash scripts/eval_mosu.sh
-```
-
-Evaluate on Mr. HiSum:
-
-```bash
 bash scripts/eval_mrhisum.sh
 ```
 
-Before evaluation, make sure each script's `--model_ckpt` points to the desired
-TriMamba checkpoint.
-
-## Direct Usage
-
-You can also run `main.py` directly.
+For another checkpoint:
 
 ```bash
-python main.py \
-    --mode train \
-    --dataset mosu \
-    --model trimamba \
-    --data_dir ./data
+MODEL_CKPT=/path/to/linearsumm.pth bash scripts/eval_mosu.sh
+# Or:
+python main.py --mode test --dataset mosu --model linearsumm \
+  --data_dir ./data --model_ckpt /path/to/linearsumm.pth
 ```
+
+Use the same model dimensions and TEL depth as during training. `--get_attn_weights` saves modality gate weights. `--wandb` enables optional Weights & Biases logging using your configured account.
+
+## Verification
 
 ```bash
-python main.py \
-    --mode test \
-    --dataset mosu \
-    --model trimamba \
-    --data_dir ./data \
-    --model_ckpt outputs/mosu/trimamba/trimamba-mosu/best_model_ckpt.pth
+python -m unittest discover -s tests -v
 ```
 
-## Notes
+Tests cover real CUDA Mamba forward/backward passes, variable-length padding, checkpoint round trips, and configuration selection. CUDA-dependent tests are skipped when CUDA is unavailable.
 
-- `mamba-ssm` is required for TriMamba.
-- A CUDA-enabled environment is required for full training and evaluation.
-- Attention or gate weights can be saved by enabling `--get_attn_weights`.
-- Weights & Biases logging can be enabled with `--wandb`.
+## Acknowledgments and License
 
-## Reference
+The data pipeline and original baseline derive from [TripleSumm](https://github.com/smkim37/TripleSumm). Temporal modeling uses [Mamba](https://github.com/state-spaces/mamba). This repository evolved from the earlier TriMamba implementation.
 
-This repository builds on the data pipeline and baseline implementation from
-[smkim37/TripleSumm](https://github.com/smkim37/TripleSumm). Please refer to the
-original repository for TripleSumm baseline details and dataset documentation.
-
-## License
-
-This project is licensed under the MIT License. See `LICENSE` for details.
+Licensed under the [MIT License](LICENSE).

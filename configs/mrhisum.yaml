@@ -1,5 +1,5 @@
-exp_name: "trimamba-mrhisum"
-model: "trimamba"
+exp_name: "linearsumm-mrhisum"
+model: "linearsumm"
 
 batch_size: 8
 
@@ -10,10 +10,8 @@ input_dim: 128
 hidden_dim: 192
 num_heads: 4
 dropout: 0.1
-num_encoder_layers: 2
-num_bottleneck_layers: 2
+num_flat_layers: 3
 num_fusion_layers: 1
-stride: 4
 modalities: "vta"
 modality_dropout_prob: 0.0
 get_attn_weights: false

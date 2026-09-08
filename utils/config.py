@@ -18,7 +18,7 @@ def get_config():
     parser.add_argument('--num_workers', type=int, default=4, help='Number of workers for data loading')
     
     # Model settings
-    parser.add_argument('--model', type=str, default='trimamba', choices=['triplesumm', 'trimamba'], help='Model architecture to use')
+    parser.add_argument('--model', type=str, default='linearsumm', choices=['linearsumm', 'triplesumm', 'trimamba'], help='Model architecture to use')
     parser.add_argument('--visual_dim', type=int, default=768, help='Dimension of visual features')
     parser.add_argument('--text_dim', type=int, default=768, help='Dimension of text features')
     parser.add_argument('--audio_dim', type=int, default=768, help='Dimension of audio features')
@@ -39,6 +39,8 @@ def get_config():
     parser.add_argument('--max_seq_len', type=int, default=10000, help='Maximum sequence length')
     parser.add_argument('--get_attn_weights', action='store_true', help='Whether to return attention weights from the model')
     
+    parser.add_argument('--num_flat_layers', type=int, default=3, help='Number of full-resolution LinearSumm Mamba/FFN blocks')
+
     # Training settings
     parser.add_argument('--num_epochs', type=int, default=100, help='Number of training epochs')
     parser.add_argument('--learning_rate', type=float, default=1e-4, help='Learning rate for the optimizer')
